@@ -8,7 +8,7 @@ from pydantic import BaseModel
 def seed_roles():
     db = SessionLocal()
     try:
-        for role_name in ["admin", "storage", "user"]:
+        for role_name in ["admin", "mod", "user"]:
             if not db.query(Role).filter(Role.role_name == role_name).first():
                 db.add(Role(role_name=role_name))
         db.commit()

@@ -1,5 +1,6 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Boolean, UniqueConstraint
-from datetime import datetime
+# rattata backend/models.py
+from sqlalchemy import Column, Integer, Numeric, String, ForeignKey, DateTime, Boolean, UniqueConstraint
+from datetime import datetime,timezone
 from database import Base, engine
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
@@ -9,11 +10,52 @@ class User(Base):
     username = Column(String(255), unique=True)
     email = Column(String(255), unique=True)
     password = Column(String(255))
-    ordineLayout = Column(String(255), default="list")
-    culoriLayout = Column(String(255), default="light")
     id_role = Column(Integer, ForeignKey("Roles.id_role"))
-    activeUser = Column(Boolean, default=True)
+
+    activeUser = Column(Boolean, default=True) # if the user has not logged in for 30 days, the account will be deactivated
     deleteAccountRequestDate=Column(DateTime)
+    
+    primaryColor = Column(String(255), default="light")
+    secondaryColor = Column(String(255), default="dark")
+
+    loggedIn = Column(Boolean, default=False)
+
+# the user_files table, made to manage the m-m relationship between users and files
+class User_Files(Base):
+    __tablename__ = "User_Files"
+    id_user_files = Column(Integer, primary_key=True, autoincrement=True)
+    id_user = Column(Integer, ForeignKey("Users.id_user"))
+    id_file = Column(Integer, ForeignKey("Files.id_file"))
+
+# the user_files table, made to manage the m-m relationship between ingredients and files
+class Ingredient_Files(Base):
+    __tablename__ = "Ingredient_Files"
+    id_ingredient_files = Column(Integer, primary_key=True, autoincrement=True)
+    id_ingredient = Column(Integer, ForeignKey("Ingredient.id_ingredient"))
+    id_file = Column(Integer, ForeignKey("Files.id_file"))
+
+# the user_files table, made to manage the m-m relationship between recipes and files
+class Reteta_Files(Base):
+    __tablename__ = "Reteta_Files"
+    id_reteta_files = Column(Integer, primary_key=True, autoincrement=True)
+    id_reteta = Column(Integer, ForeignKey("retete.id_reteta"))
+    id_file = Column(Integer, ForeignKey("Files.id_file"))
+    
+# the files table, data about the files
+class File(Base):
+    __tablename__ = "Files"
+    id_file = Column(Integer, primary_key=True, autoincrement=True)
+    file_name = Column(String(255), unique=True)
+    id_type = Column(Integer, ForeignKey("Types.id_type"))
+    file_path = Column(String(255), unique=True)
+    file_size = Column(Integer)
+    upload_time = Column(DateTime)
+
+# the file types table, if i want to to filter the files
+class Type(Base):
+    __tablename__ = "Types"
+    id_type = Column(Integer, primary_key=True, autoincrement=True)
+    type_name = Column(String(255), unique=True)
 
 class Role(Base):
     __tablename__ = "Roles"
@@ -31,13 +73,40 @@ class Ingredient(Base):
     id_ingredient = Column(Integer, primary_key=True, autoincrement=True)
     numeIngredient = Column(String(255))
     descriereIngredient = Column(String(255))
-    pretIngredient = Column(Integer)
+    pretIngredient = Column(Numeric(10, 2))
+    dataExpirareIngredient = Column(DateTime)
+    cantitateIngredient = Column(Integer)
+    id_unitateMasuraIngredient = Column(Integer, ForeignKey("Unitate_Masura.id_unitate_masura"))
+
+class Unitate_Masura(Base):
+    __tablename__ = "Unitate_Masura"
+    id_unitate_masura = Column(Integer, primary_key=True, autoincrement=True)
+    numeUnitateMasura = Column(String(255))
+
+class Lista_Cumparaturi(Base):
+    __tablename__ = "Lista_Cumparaturi"
+    id_lista_cumparaturi = Column(Integer, primary_key=True, autoincrement=True)
+    id_userListaCumparaturi = Column(Integer, ForeignKey("Users.id_user"))
+    numeListaCumparaturi = Column(String(255))
+    descriereListaCumparaturi = Column(String(255))
+
+class Lista_Cumparaturi_Ingredient(Base):
+    __tablename__ = "Lista_Cumparaturi_Ingredient"
+    id_ListaCumparaturiIngredient = Column(Integer, primary_key=True, autoincrement=True)
+    id_lista_cumparaturi = Column(Integer, ForeignKey("Lista_Cumparaturi.id_lista_cumparaturi"))
+    id_ingredient_de_cumparat = Column(Integer, ForeignKey("Ingredient_De_Cumparat.id_ingredient_de_cumparat"))
+
+class Ingredient_De_Cumparat(Base):
+    __tablename__ = "Ingredient_De_Cumparat"
+    id_ingredient_de_cumparat = Column(Integer, primary_key=True, autoincrement=True)
+    numeIngredientDeCumparat = Column(String(255))
+    cantitateIngredientDeCumparat = Column(Integer)
+    id_unitateMasuraIngredientDeCumparat = Column(Integer, ForeignKey("Unitate_Masura.id_unitate_masura"))
 
 class Categorie_Ingredient(Base):
     __tablename__ = "CategorieIngredient"
     id_CategorieIngredient = Column(Integer, primary_key=True, autoincrement=True)
     numeCategorieIngredient = Column(String(255))
-    descriereCategorieIngredient = Column(String(255))
 
 class Cat_Ingrediente(Base):
     __tablename__ = "Cat_Ingrediente" 
@@ -61,9 +130,22 @@ class Reteta(Base):
     __tablename__ = "retete"
     id_reteta = Column(Integer, primary_key=True, autoincrement=True)
     id_userFacutReteta = Column(Integer, ForeignKey("Users.id_user"))
+
+    retetaPublica = Column(Boolean, default=False)
+
     numeReteta = Column(String(255))
     descriereReteta = Column(String(255))
+    instructiuniReteta = Column(String(255))
+
+    timpPreparare = Column(Integer)
+    dificultate = Column(Integer)
     numarPortii = Column(Integer)
+    pretReteta = Column(Numeric(10, 2))
+
+    calorii=Column(Integer)
+    proteine=Column(Integer)
+    grasimi=Column(Integer)
+    carbohidrati=Column(Integer)
 
 class Ingr_Reteta(Base):
     __tablename__ = "Ingr_Reteta"
@@ -79,7 +161,9 @@ class Planificare(Base):
     descrierePlanificare = Column(String(255))
     inceputPlanificare = Column(DateTime)
     sfarsitPlanificare = Column(DateTime)
-    pretPlanificare = Column(Integer)
+    pretPlanificare = Column(Numeric(10, 2))
+    planificareRespectata = Column(Integer)
+    bugetPlanificare = Column(Integer, ForeignKey("Bugete.id_buget"))
 
 class Zi(Base):
     __tablename__ = "Zile"
@@ -88,7 +172,7 @@ class Zi(Base):
     numeZi = Column(String(255))
     descriereZi = Column(String(255))
     numarMese = Column(Integer)
-    pretZi = Column(Integer)
+    pretZi = Column(Numeric(10, 2))
 
 class Masa(Base):
     __tablename__ = "Mese"
@@ -97,7 +181,7 @@ class Masa(Base):
     numeMasa = Column(String(255))
     descriereMasa = Column(String(255))
     numarPortii = Column(Integer)
-    pretMasa = Column(Integer)
+    pretMasa = Column(Numeric(10, 2))
 
 class Masa_Reteta(Base):
     __tablename__ = "Masa_Reteta"
@@ -108,26 +192,40 @@ class Masa_Reteta(Base):
 class Buget(Base):
     __tablename__ = "Bugete"
     id_buget = Column(Integer, primary_key=True, autoincrement=True)
-    id_userBuget = Column(Integer, ForeignKey("Users.id_user"))
+    id_userBuget = Column(Integer, ForeignKey("Users.id_user"), nullable=False)
     numeBuget = Column(String(255))
     descriereBuget = Column(String(255))
-    sumaBuget = Column(Integer)
-    dataCreareBuget = Column(DateTime)
+    sumaBuget = Column(Numeric(10, 2), nullable=False)
+    dataCreareBuget = Column(DateTime, nullable=False)
     dataExpirareBuget = Column(DateTime)
+    recurentaBuget = Column(String(255))  # daily, weekly, monthly, yearly
+    activBuget = Column(Boolean, default=True)
+
+
+class Istoric_Buget(Base):
+    __tablename__ = "Istoric_Bugete"
+    id_istoric_buget = Column(Integer, primary_key=True, autoincrement=True)
+    id_buget = Column(Integer, ForeignKey("Bugete.id_buget"), nullable=False)
+    id_user = Column(Integer, ForeignKey("Users.id_user"), nullable=False)
+
+    # Opțional: legături spre entitățile din aplicație care au generat cheltuiala
+    id_planificare = Column(Integer, ForeignKey("Planificari.id_planificare"), nullable=True)
+    id_ingredient = Column(Integer, ForeignKey("Ingredient.id_ingredient"), nullable=True)
+
+    # Pe ce s-au dus banii (ex: "Ingrediente", "Planificare", "Lista cumparaturi", "Snack/Fast-food", etc.)
+    categorieCheltuiala = Column(String(255), nullable=False)
+    descriereCheltuiala = Column(String(255))
+    sumaCheltuita = Column(Numeric(10, 2), nullable=False)
+    dataCheltuiala = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
 class Rating(Base):
     __tablename__ = "ratings"
     id_rating = Column(Integer, primary_key=True, autoincrement=True)
     id_user = Column(Integer, ForeignKey("Users.id_user"))          
     id_reteta = Column(Integer, ForeignKey("retete.id_reteta"))  
-    valoare = Column(Integer) # de la 1 - 5 
-    comentariu = Column(String(255), nullable=True)
-    data_creare = Column(DateTime, default=datetime.utcnow)
+    valoare = Column(Integer) # de la 1 - 10
 
-    # un user poate da rating o singura data unei retete
-    __table_args__ = (
-        UniqueConstraint('id_user', 'id_reteta', name='_user_reteta_rating_uc'),
-    )
+    __table_args__ = (UniqueConstraint('id_user', 'id_reteta', name='_user_reteta_rating_uc'),)
 
 class Warning(Base):
     __tablename__ = "warnings"
@@ -135,7 +233,7 @@ class Warning(Base):
     id_user = Column(Integer, ForeignKey("Users.id_user"))          
     id_reteta = Column(Integer, ForeignKey("retete.id_reteta"), nullable=True) 
     motiv = Column(String(255))                                      
-    data_creare = Column(DateTime, default=datetime.utcnow)          
+    data_creare = Column(DateTime, default=lambda: datetime.now(timezone.utc))     
     activ = Column(Boolean, default=True)                            
 
 Base.metadata.create_all(bind=engine)

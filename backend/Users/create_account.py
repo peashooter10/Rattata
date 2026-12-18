@@ -13,21 +13,15 @@ def create_account(user: UserInfo, request: Request):
         existing_username = db.query(User).filter(User.username == user.username).first()
         if existing_username:
             raise HTTPException(status_code=400, detail="Username already exists")
-        forwarded = request.headers.get("x-forwarded-for")
-        
+
         existing_email = db.query(User).filter(User.email == user.username).first()
         if existing_email:
             raise HTTPException(status_code=400, detail="Email already exists")
-        forwarded = request.headers.get("x-forwarded-for")
-
-        role = db.query(Role).filter(Role.role_name == "user").first()
-        if not role:
-            raise HTTPException(status_code=500, detail="User role is not configured")
 
         new_user = User(
             username=user.username,
             email=user.email,
-            role=user.role,
+            id_role=2,
             password=hash_password(user.password)
         )
 
@@ -37,7 +31,7 @@ def create_account(user: UserInfo, request: Request):
         return {
             "message": "User created successfully",
             "username": new_user.username,
-            "email": new_user.id_role,
+            "email": new_user.email,
             "role": new_user.id_role
         }
 
