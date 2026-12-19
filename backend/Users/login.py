@@ -7,10 +7,9 @@ from sqlalchemy import or_
 from database import SessionLocal
 from models import Role, User
 from Users.auth import ACCESS_TOKEN_EXPIRE_MINUTES, create_access_token
-from Users.utils import verify_password
+from Users.utils import verify_password, check_email, check_password
 
 router = APIRouter()
-
 
 @router.post("/login", tags=["user account"])
 def login(form_data: OAuth2PasswordRequestForm = Depends()):
@@ -21,7 +20,14 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
             db.query(User).filter(or_(User.username == identifier, User.email == identifier)).first()
         )
 
-        if not user or not verify_password(form_data.password, user.password):
+        if not user or not check_password(form_data.password) or not verify_password(form_data.password, user.password):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid credentials",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        if not (check_password(form_data.password)) and (user or not verify_password(form_data.password, user.password)):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid credentials",

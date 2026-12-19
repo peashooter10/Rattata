@@ -1,10 +1,15 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends, status
 
 from database import SessionLocal
 from models import User
 from Users.utils import UserInfo, verify_password
+from Users.auth import oauth2_scheme
 
 router = APIRouter()
+
+@router.get("/protected")
+def protected_route(token: str = Depends(oauth2_scheme)):
+    return {"token": token}
 
 @router.post("/delete_account",tags=["user account"])
 def delete_account(user: UserInfo):

@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from database import SessionLocal
 from models import Role, User
-from Users.utils import UserInfo, hash_password
+from Users.utils import UserInfo, hash_password, check_email, check_password
 
 router = APIRouter()
 
@@ -17,6 +17,13 @@ def create_account(user: UserInfo, request: Request):
         existing_email = db.query(User).filter(User.email == user.username).first()
         if existing_email:
             raise HTTPException(status_code=400, detail="Email already exists")
+
+        # checking if the email and password are valid
+        if not check_email(user.email):
+            raise HTTPException(status_code=400, detail="Invalid email format")
+
+        if not check_password(user.password):
+            raise HTTPException(status_code=400, detail="Password must be 8-16 characters long, contain at least one uppercase letter, one lowercase letter, one digit, and one special character")
 
         new_user = User(
             username=user.username,

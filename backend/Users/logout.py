@@ -9,7 +9,6 @@ from Users.utils import LogoutRequest, verify_password
 
 router = APIRouter()
 
-
 @router.post("/logout", tags=["user account"])
 def logout(payload: LogoutRequest, db: Session = Depends(get_db)):
     try:

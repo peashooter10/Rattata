@@ -6,10 +6,13 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from database import SessionLocal, engine
 import models
+
 from Users.create_account import router as create_account_router
 from Users.delete_account import router as delete_account_router
 from Users.login import router as login_router
 from Users.logout import router as logout_router
+
+from Roles.admin import router as admin_router
 
 
 @asynccontextmanager
@@ -46,6 +49,8 @@ app.include_router(create_account_router)
 app.include_router(login_router)
 app.include_router(logout_router)
 app.include_router(delete_account_router)
+
+app.include_router(admin_router)
 
 
 @app.get("/", tags=["root"])
