@@ -234,6 +234,20 @@ class Warning(Base):
     id_reteta = Column(Integer, ForeignKey("retete.id_reteta"), nullable=True) 
     motiv = Column(String(255))                                      
     data_creare = Column(DateTime, default=lambda: datetime.now(timezone.utc))     
-    activ = Column(Boolean, default=True)                            
+    activ = Column(Boolean, default=True)
 
+class Feedback(Base):
+    __tablename__ = "feedback"
+    id_feedback = Column(Integer, primary_key=True, autoincrement=True)
+    id_user = Column(Integer, ForeignKey("Users.id_user"))
+    topic = Column(String(255))          
+    mesaj = Column(String(1024))                                      
+    data_creare = Column(DateTime, default=lambda: datetime.now(timezone.utc))                              
+
+class ReasonToDelete(Base):
+    __tablename__ = "reason_to_delete_account"
+    id_reason = Column(Integer, primary_key=True, autoincrement=True)
+    reason_text = Column(String(255), unique=True)
+    reason_counter = Column(Integer, default=0)
+    
 Base.metadata.create_all(bind=engine)

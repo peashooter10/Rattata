@@ -1,9 +1,14 @@
 from fastapi import APIRouter, HTTPException, Depends
 from typing import Optional
 from pydantic import BaseModel, EmailStr
+
 from datetime import datetime
 from database import SessionLocal
-from models import User, Role
+from models import User, Role, Feedback, ReasonToDelete
+from sqlalchemy.orm import Session
+from fastapi import Query
+from database import get_db
+
 from Users.utils import hash_password
 from Users.utils import DeleteUserRequest, CreateUserRequest, check_email, check_password
 from Users.auth import get_current_user
@@ -22,7 +27,7 @@ class UserOut(BaseModel):
     secondaryColor: Optional[str] = None
 
     class Config:
-        from_attributes = True  # orm_mode = True în Pydantic v1
+        from_attributes = True 
 
 class UpdateUserRequest(BaseModel):
     username: Optional[str] = None
@@ -33,6 +38,24 @@ class UpdateUserRequest(BaseModel):
     primaryColor: Optional[str] = None
     secondaryColor: Optional[str] = None
     deleteAccountRequestDate: Optional[datetime] = None
+
+class FeedbackOut(BaseModel):
+    id_feedback: int
+    id_user: Optional[int] = None
+    topic: Optional[str] = None
+    mesaj: Optional[str] = None
+    data_creare: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class ReasonToDeleteOut(BaseModel):
+    id_reason: int
+    reason_text: str
+    reason_counter: int
+
+    class Config:
+        from_attributes = True
 
 router = APIRouter()
 
@@ -199,4 +222,60 @@ def delete_user(
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         db.close()
+
+@router.get("/roles/see_feedback", response_model=list[FeedbackOut], tags=["admin"])
+def see_feedback(
+    id_user: Optional[int] = Query(default=None),
+    topic: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None),
+    start_date: Optional[datetime] = Query(default=None),
+    end_date: Optional[datetime] = Query(default=None),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.get("role_name") != "admin":
+        raise HTTPException(status_code=403, detail="Access denied. Admins only.")
+
+    query = db.query(Feedback)
+
+    if id_user is not None:
+        query = query.filter(Feedback.id_user == id_user)
+    if topic:
+        query = query.filter(Feedback.topic.ilike(f"%{topic.strip()}%"))
+    if search:
+        query = query.filter(Feedback.mesaj.ilike(f"%{search.strip()}%"))
+    if start_date is not None:
+        query = query.filter(Feedback.data_creare >= start_date)
+    if end_date is not None:
+        query = query.filter(Feedback.data_creare <= end_date)
+
+    return query.order_by(Feedback.data_creare.desc(), Feedback.id_feedback.desc()).all()
+
+
+@router.get("/roles/see_reasons_to_delete", response_model=list[ReasonToDeleteOut], tags=["admin"])
+def see_reasons_to_delete(
+    search: Optional[str] = Query(default=None),
+    min_count: Optional[int] = Query(default=None, ge=0),
+    order_by_count: bool = Query(default=True),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.get("role_name") != "admin":
+        raise HTTPException(status_code=403, detail="Access denied. Admins only.")
+
+    query = db.query(ReasonToDelete)
+
+    if search:
+        query = query.filter(ReasonToDelete.reason_text.ilike(f"%{search.strip()}%"))
+    if min_count is not None:
+        query = query.filter(ReasonToDelete.reason_counter >= min_count)
+
+    if order_by_count:
+        query = query.order_by(ReasonToDelete.reason_counter.desc(), ReasonToDelete.id_reason.asc())
+    else:
+        query = query.order_by(ReasonToDelete.id_reason.asc())
+
+    return query.all()
+
+
 

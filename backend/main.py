@@ -13,6 +13,7 @@ from Users.login import router as login_router
 from Users.logout import router as logout_router
 
 from Roles.admin import router as admin_router
+from Roles.user import router as user_router
 
 
 @asynccontextmanager
@@ -51,6 +52,7 @@ app.include_router(logout_router)
 app.include_router(delete_account_router)
 
 app.include_router(admin_router)
+app.include_router(user_router)
 
 
 @app.get("/", tags=["root"])

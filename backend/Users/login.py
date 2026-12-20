@@ -27,15 +27,10 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-        if not (check_password(form_data.password)) and (user or not verify_password(form_data.password, user.password)):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid credentials",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-
         if hasattr(user, "loggedIn"):
             user.loggedIn = True
+
+        user.deleteAccountRequestDate = None
 
         db.commit()
         db.refresh(user)

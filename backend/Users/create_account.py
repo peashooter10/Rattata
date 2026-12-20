@@ -28,7 +28,7 @@ def create_account(user: UserInfo, request: Request):
         new_user = User(
             username=user.username,
             email=user.email,
-            id_role=2,
+            id_role=3,
             password=hash_password(user.password)
         )
 

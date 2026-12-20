@@ -64,6 +64,12 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
                 detail="User not found",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        if not user.loggedIn:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Logged out",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
         role = db.query(models.Role).filter(models.Role.id_role == user.id_role).first()
         role_name = role.role_name if role else token_data.role_name
         return {"username": user.username, "role_name": role_name}

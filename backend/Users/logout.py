@@ -1,34 +1,30 @@
-# rattata Users/logout.py
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from database import get_db
 from models import User
-from Users.utils import LogoutRequest, verify_password
+from Users.auth import get_current_user
 
 router = APIRouter()
 
-@router.post("/logout", tags=["user account"])
-def logout(payload: LogoutRequest, db: Session = Depends(get_db)):
-    try:
-        identifier = payload.username.strip()
-        user = (
-            db.query(User).filter(or_(User.username == identifier, User.email == identifier)).first()
-        )
 
-        if not user or not verify_password(payload.password, user.password):
+@router.post("/logout", tags=["user account"])
+def logout(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        user = db.query(User).filter(User.username == current_user["username"]).first()
+        if not user:
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid credentials",
-                headers={"WWW-Authenticate": "Bearer"},
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found",
             )
 
         if hasattr(user, "loggedIn"):
             user.loggedIn = False
 
         db.commit()
-
         return {"message": "Logout successful"}
     except HTTPException:
         raise
