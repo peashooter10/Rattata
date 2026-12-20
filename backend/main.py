@@ -15,6 +15,7 @@ from Users.logout import router as logout_router
 from Roles.admin import router as admin_router
 from Roles.user import router as user_router
 
+from Sections.ingredients import router as ingredients_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -53,6 +54,8 @@ app.include_router(delete_account_router)
 
 app.include_router(admin_router)
 app.include_router(user_router)
+
+app.include_router(ingredients_router)
 
 
 @app.get("/", tags=["root"])

@@ -2,7 +2,7 @@ from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Boolean
 from database import Base, engine
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from database import SessionLocal
-from models import Role,ReasonToDelete
+from models import Role,ReasonToDelete,Unitate_Masura
 from pydantic import BaseModel
 
 def seed_roles():
@@ -38,6 +38,38 @@ def seed_reasons_to_delete():
         raise
     finally:
         db.close()
+
+def seed_units_of_measure():
+
+    units = [
+        "grams",
+        "kilograms",
+        "milliliters",
+        "liters",
+        "cups",
+        "tablespoons",
+        "teaspoons",
+        "pieces",
+    ]
+
+    db = SessionLocal()
+    try:
         
+        for unit in units:
+            exists = (
+                db.query(Unitate_Masura)
+                .filter(Unitate_Masura.numeUnitateMasura == unit)
+                .first()
+            )
+            if not exists:
+                db.add(Unitate_Masura(numeUnitateMasura=unit))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
 seed_roles()
 seed_reasons_to_delete()
+seed_units_of_measure()

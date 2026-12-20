@@ -63,20 +63,27 @@ class Role(Base):
     role_name = Column(String(255), unique=True)
 
 class User_Ingredient(Base):
-    __tablename__ = "User_Ingredient" 
+    __tablename__ = "User_Ingredient"
+
     id_UserIngredient = Column(Integer, primary_key=True, autoincrement=True)
+
     id_user = Column(Integer, ForeignKey("Users.id_user"))
     id_ingredient = Column(Integer, ForeignKey("Ingredient.id_ingredient"))
+
+    descriereIngredient = Column(String(1024))
+    pretIngredient = Column(Numeric(10, 2))
+    dataExpirareIngredient = Column(DateTime)
+    cantitateIngredient = Column(Numeric(10, 2))
+
+    id_unitateMasuraIngredient = Column(
+        Integer,
+        ForeignKey("Unitate_Masura.id_unitate_masura")
+    )
 
 class Ingredient(Base):
     __tablename__ = "Ingredient"
     id_ingredient = Column(Integer, primary_key=True, autoincrement=True)
     numeIngredient = Column(String(255))
-    descriereIngredient = Column(String(255))
-    pretIngredient = Column(Numeric(10, 2))
-    dataExpirareIngredient = Column(DateTime)
-    cantitateIngredient = Column(Integer)
-    id_unitateMasuraIngredient = Column(Integer, ForeignKey("Unitate_Masura.id_unitate_masura"))
 
 class Unitate_Masura(Base):
     __tablename__ = "Unitate_Masura"
@@ -112,7 +119,7 @@ class Cat_Ingrediente(Base):
     __tablename__ = "Cat_Ingrediente" 
     id_CatIngrediente = Column(Integer, primary_key=True, autoincrement=True)
     id_ingredient = Column(Integer, ForeignKey("Ingredient.id_ingredient"))
-    id_CategorieIngredient = Column(Integer, ForeignKey("CategorieIngredient.id_CategorieIngredient")) # Corectat după __tablename__
+    id_CategorieIngredient = Column(Integer, ForeignKey("CategorieIngredient.id_CategorieIngredient")) 
 
 class Categorie_Reteta(Base):
     __tablename__ = "CategorieReteta"
