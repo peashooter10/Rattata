@@ -27,6 +27,17 @@ class User_Files(Base):
     id_user = Column(Integer, ForeignKey("Users.id_user"))
     id_file = Column(Integer, ForeignKey("Files.id_file"))
 
+class User_Ingredient_Files(Base):
+    __tablename__ = "User_Ingredient_Files"
+
+    id_user_ingredient_files = Column (Integer,primary_key=True, autoincrement=True)
+
+    id_UserIngredient = Column (Integer,ForeignKey("User_Ingredient.id_UserIngredient"))
+
+    id_file = Column(Integer,
+        ForeignKey("Files.id_file")
+    )
+
 # the user_files table, made to manage the m-m relationship between ingredients and files
 class Ingredient_Files(Base):
     __tablename__ = "Ingredient_Files"
@@ -71,7 +82,7 @@ class User_Ingredient(Base):
     id_ingredient = Column(Integer, ForeignKey("Ingredient.id_ingredient"))
 
     descriereIngredient = Column(String(1024))
-    pretIngredient = Column(Numeric(10, 2))
+    pretIngredient = Column(Numeric(12, 4))
     dataExpirareIngredient = Column(DateTime)
     cantitateIngredient = Column(Numeric(10, 2))
 
@@ -83,12 +94,14 @@ class User_Ingredient(Base):
 class Ingredient(Base):
     __tablename__ = "Ingredient"
     id_ingredient = Column(Integer, primary_key=True, autoincrement=True)
-    numeIngredient = Column(String(255))
+    numeIngredient = Column(String(255),unique=True)
 
 class Unitate_Masura(Base):
     __tablename__ = "Unitate_Masura"
     id_unitate_masura = Column(Integer, primary_key=True, autoincrement=True)
     numeUnitateMasura = Column(String(255))
+    tip = Column(String(20), nullable=False)          # "masa" / "volum" / "bucata"
+    factor = Column(Numeric(12, 4), nullable=False)   # g=1, kg=1000, ml=1, l=1000, buc=1
 
 class Lista_Cumparaturi(Base):
     __tablename__ = "Lista_Cumparaturi"
@@ -106,8 +119,8 @@ class Lista_Cumparaturi_Ingredient(Base):
 class Ingredient_De_Cumparat(Base):
     __tablename__ = "Ingredient_De_Cumparat"
     id_ingredient_de_cumparat = Column(Integer, primary_key=True, autoincrement=True)
-    numeIngredientDeCumparat = Column(String(255))
-    cantitateIngredientDeCumparat = Column(Integer)
+    id_ingredient = Column(Integer, ForeignKey("Ingredient.id_ingredient"), nullable=False)
+    cantitateIngredientDeCumparat = Column(Numeric(12, 4))
     id_unitateMasuraIngredientDeCumparat = Column(Integer, ForeignKey("Unitate_Masura.id_unitate_masura"))
 
 class Categorie_Ingredient(Base):
@@ -160,6 +173,9 @@ class Ingr_Reteta(Base):
     id_reteta = Column(Integer, ForeignKey("retete.id_reteta"))
     id_ingredient = Column(Integer, ForeignKey("Ingredient.id_ingredient"))
 
+    cantitate = Column(Numeric(12, 3), nullable=False)
+    id_unitate_masura = Column(Integer, ForeignKey("Unitate_Masura.id_unitate_masura"), nullable=False)
+
 class Planificare(Base):
     __tablename__ = "Planificari"
     id_planificare = Column(Integer, primary_key=True, autoincrement=True)
@@ -208,6 +224,31 @@ class Buget(Base):
     recurentaBuget = Column(String(255))  # daily, weekly, monthly, yearly
     activBuget = Column(Boolean, default=True)
 
+class Achizitie(Base):
+    __tablename__ = "Achizitii"
+
+    id_achizitie = Column(Integer, primary_key=True, autoincrement=True)
+    id_user = Column(Integer, ForeignKey("Users.id_user"), nullable=False)
+    dataAchizitie = Column(DateTime, nullable=False)
+    numeMagazin = Column(String(255))
+    sumaTotala = Column(Numeric(10, 2), nullable=False)
+    descriereAchizitie = Column(String(1024))
+
+class Achizitie_Ingredient(Base):
+    __tablename__ = "Achizitie_Ingredient"
+
+    id_achizitie_ingredient = Column(Integer, primary_key=True, autoincrement=True)
+
+    id_achizitie = Column(Integer, ForeignKey("Achizitii.id_achizitie"), nullable=False)
+
+    id_ingredient = Column(Integer, ForeignKey("Ingredient.id_ingredient"), nullable=False)
+
+    cantitateCumparata = Column(Numeric(12, 4), nullable=False)
+    id_unitate_masura = Column(Integer, ForeignKey("Unitate_Masura.id_unitate_masura"), nullable=False)
+
+    pretUnitar = Column(Numeric(12, 4), nullable=False)
+    pretTotal = Column(Numeric(12, 4), nullable=False)
+
 
 class Istoric_Buget(Base):
     __tablename__ = "Istoric_Bugete"
@@ -222,8 +263,10 @@ class Istoric_Buget(Base):
     # Pe ce s-au dus banii (ex: "Ingrediente", "Planificare", "Lista cumparaturi", "Snack/Fast-food", etc.)
     categorieCheltuiala = Column(String(255), nullable=False)
     descriereCheltuiala = Column(String(255))
-    sumaCheltuita = Column(Numeric(10, 2), nullable=False)
+    sumaCheltuita = Column(Numeric(12, 4), nullable=False)
     dataCheltuiala = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+
+    id_achizitie = Column(Integer,ForeignKey("Achizitii.id_achizitie"),nullable=True)
 
 class Rating(Base):
     __tablename__ = "ratings"

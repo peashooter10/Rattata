@@ -17,7 +17,6 @@ class UpdateOwnUserRequest(BaseModel):
     password: Optional[str] = None
     primaryColor: Optional[str] = None
     secondaryColor: Optional[str] = None
-    deleteAccountRequestDate: Optional[datetime] = None
 
 class RequestAccountDeletionResponse(BaseModel):
     message: str
@@ -64,9 +63,6 @@ def update_own_user(
 
         if payload.secondaryColor is not None:
             user.secondaryColor = payload.secondaryColor
-
-        if payload.deleteAccountRequestDate is not None:
-            user.deleteAccountRequestDate = payload.deleteAccountRequestDate
 
         db.commit()
         db.refresh(user)
